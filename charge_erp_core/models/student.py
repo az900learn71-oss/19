@@ -1,15 +1,24 @@
 # -*- coding: utf-8 -*-
-from odoo import models, fields
+from odoo import models, fields, api
 
 class OpStudent(models.Model):
     _name = 'op.student'
     _description = 'Student'
     _inherits = {'res.partner': 'partner_id'}
 
+    first_name = fields.Char(string='First Name', required=True)
+    last_name = fields.Char(string='Last Name', required=True)
+    name = fields.Char(string='Name', compute='_compute_name', store=True, readonly=True)
+
     # Link to res.partner
     partner_id = fields.Many2one(
         'res.partner', string='Partner', required=True, ondelete='cascade'
     )
+
+    @api.depends('first_name', 'last_name')
+    def _compute_name(self):
+        for student in self:
+            student.name = f"{student.first_name} {student.last_name}"
 
     # Personal Information
     gender = fields.Selection([
@@ -40,3 +49,12 @@ class OpStudent(models.Model):
     user_id = fields.Many2one('res.users', string='User')
     miscellaneous = fields.Text(string='Miscellaneous')
 
+    def _migrate_student_name(self):
+        for student in self.search([]):
+            if student.name:
+                parts = student.name.split(' ', 1)
+                student.first_name = parts[0]
+                if len(parts) > 1:
+                    student.last_name = parts[1]
+                else:
+                    student.last_name = ' '
